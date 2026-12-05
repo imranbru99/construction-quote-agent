@@ -2,6 +2,8 @@
 
 Contractors turn a job walkthrough into a customer quote. Rooms hold labor and material lines. A server calculator prices every line in integer cents, applies markup and tax in basis points, and stores the subtotal, tax, and total. A template writes the customer letter from those saved facts. The app does not collect payment.
 
+Website: https://imrandev.bd
+
 ## Stack
 
 Next.js 15 App Router, TypeScript, Tailwind, Prisma with SQLite, bcryptjs passwords, and jose JWT sessions in an httpOnly cookie. Roles and permissions live in the database. Background work uses the `Job` table. There is no Redis and no paid API.
