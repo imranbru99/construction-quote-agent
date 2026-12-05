@@ -1,0 +1,278 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id               String         @id @default(cuid())
+  email            String         @unique
+  passwordHash     String
+  name             String
+  phone            String         @default("")
+  companyName      String         @default("")
+  licenseNo        String         @default("")
+  defaultTaxBps    Int            @default(825)
+  defaultMarkupBps Int            @default(2000)
+  roleId           String
+  role             Role           @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  active           Boolean        @default(true)
+  sessionVersion   Int            @default(0)
+  quoteSeq         Int            @default(1000)
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  clients          Client[]
+  projects         Project[]
+  notifications    Notification[]
+  auditLogs        AuditLog[]
+  mediaAssets      MediaAsset[]
+  quotes           Quote[]        @relation("QuoteAuthor")
+
+  @@index([roleId])
+  @@index([active])
+}
+
+model Role {
+  id          String           @id @default(cuid())
+  name        String           @unique
+  description String
+  system      Boolean          @default(false)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  permissions RolePermission[]
+  users       User[]
+}
+
+model Permission {
+  id          String           @id @default(cuid())
+  key         String           @unique
+  description String
+  roles       RolePermission[]
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+  createdAt    DateTime   @default(now())
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@index([permissionId])
+}
+
+model Client {
+  id             String    @id @default(cuid())
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  name           String
+  email          String    @default("")
+  phone          String    @default("")
+  billingAddress String    @default("")
+  notes          String    @default("")
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  projects       Project[]
+
+  @@index([userId])
+  @@index([name])
+}
+
+model Project {
+  id          String      @id @default(cuid())
+  userId      String
+  user        User        @relation(fields: [userId], references: [id], onDelete: Restrict)
+  clientId    String
+  client      Client      @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  name        String
+  siteAddress String
+  status      String      @default("draft")
+  notes       String      @default("")
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  rooms       Room[]
+  lines       QuoteLine[]
+  quotes      Quote[]
+
+  @@index([userId])
+  @@index([clientId])
+  @@index([status])
+}
+
+model Room {
+  id        String      @id @default(cuid())
+  projectId String
+  project   Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  name      String
+  notes     String      @default("")
+  sortOrder Int         @default(0)
+  createdAt DateTime    @default(now())
+  lines     QuoteLine[]
+
+  @@index([projectId])
+}
+
+model QuoteLine {
+  id          String   @id @default(cuid())
+  projectId   String
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  roomId      String
+  room        Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  kind        String
+  description String
+  qty         Float
+  unit        String   @default("ea")
+  unitCents   Int
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([projectId])
+  @@index([roomId])
+}
+
+model Quote {
+  id            String   @id @default(cuid())
+  projectId     String
+  project       Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  jobId         String?  @unique
+  job           Job?     @relation(fields: [jobId], references: [id], onDelete: SetNull)
+  number        Int
+  taxRateBps    Int
+  markupBps     Int
+  subtotalCents Int
+  markupCents   Int
+  laborCents    Int
+  materialCents Int
+  taxCents      Int
+  totalCents    Int
+  body          String
+  status        String   @default("draft")
+  writerEnabled Boolean  @default(true)
+  createdById   String?
+  createdBy     User?    @relation("QuoteAuthor", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([projectId])
+  @@index([status])
+  @@index([createdById])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  body      String
+  read      Boolean  @default(false)
+  href      String?
+  createdAt DateTime @default(now())
+
+  @@index([userId, read])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String?
+  actor     User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  action    String
+  entity    String
+  entityId  String?
+  meta      String?
+  createdAt DateTime @default(now())
+
+  @@index([action])
+  @@index([entity, entityId])
+  @@index([createdAt])
+}
+
+model MediaAsset {
+  id           String   @id @default(cuid())
+  filename     String
+  storedName   String   @default("")
+  mimeType     String
+  url          String
+  size         Int      @default(0)
+  alt          String   @default("")
+  uploadedById String?
+  uploadedBy   User?    @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+  createdAt    DateTime @default(now())
+}
+
+model Setting {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
+model BlogPost {
+  id          String    @id @default(cuid())
+  slug        String    @unique
+  title       String
+  excerpt     String
+  content     String
+  published   Boolean   @default(false)
+  authorName  String    @default("Walksheet")
+  publishedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model ContactMessage {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  phone     String   @default("")
+  company   String   @default("")
+  subject   String
+  body      String
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([email])
+}
+
+model Testimonial {
+  id        String  @id @default(cuid())
+  name      String
+  role      String
+  company   String
+  quote     String
+  published Boolean @default(true)
+  sortOrder Int     @default(0)
+}
+
+model PricingPlan {
+  id          String  @id @default(cuid())
+  name        String  @unique
+  priceCents  Int
+  interval    String
+  description String
+  features    String
+  highlighted Boolean @default(false)
+  sortOrder   Int     @default(0)
+}
+
+model Job {
+  id         String    @id @default(cuid())
+  type       String
+  payload    String
+  status     String    @default("pending")
+  attempts   Int       @default(0)
+  lastError  String?
+  result     String?
+  runAt      DateTime  @default(now())
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  startedAt  DateTime?
+  finishedAt DateTime?
+  quote      Quote?
+
+  @@index([status, runAt])
+  @@index([type])
+}
