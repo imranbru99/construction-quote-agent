@@ -4,6 +4,13 @@ Contractors turn a job walkthrough into a customer quote. Rooms hold labor and m
 
 Website: https://imrandev.bd
 
+## Features
+
+- **Integer cents.** Line totals multiply quantity by unit price and round to the nearest cent. Markup is a basis-point rate applied to the subtotal. Tax is a basis-point rate applied after markup. The quote record stores subtotal, tax, and total as integers so a later screen cannot retype the math.
+- **Quote writer.** The QUOTE_BUILD job reads the saved lines, runs the calculator, and, when the quoteWriterEnabled setting is true, fills the customer letter from the project, the client, the rooms, and the totals. You can run that queue from the project, from the admin jobs page, or with npm run jobs.
+- **Desk controls.** Roles and permissions live in the database. Audit rows record sign-ins, quote builds, and setting changes. Quotes export to CSV in cents. Notifications tell the contractor when a quote is ready.
+- **Shah kitchen is still a draft.** The pantry and kitchen lines are on the project. Build the quote when the countertop allowance is confirmed.
+
 ## Stack
 
 Next.js 15 App Router, TypeScript, Tailwind, Prisma with SQLite, bcryptjs passwords, and jose JWT sessions in an httpOnly cookie. Roles and permissions live in the database. Background work uses the `Job` table. There is no Redis and no paid API.
